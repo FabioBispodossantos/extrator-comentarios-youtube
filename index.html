@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Extrator de Comentários YouTube</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de estudo, calma e precisa
+   IDEA: um caderno de pesquisa — coleta, tabela, análise
+   PICTURE: a própria tabela/painel de análise
+   COLOUR and TYPE: fundo claro, tinta escura, vermelho de sinal; Hanken Grotesk
+   LAYOUT: painel de coleta no topo, abas Comentários / Análise / Exportar */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#0f1419);--card:light-dark(#fff,#171d24);--ink:light-dark(#111820,#e8edf2);--mut:light-dark(#5a6673,#93a0ad);--line:light-dark(#e1e5ea,#2a333d);--acc:#e0242f;--acc2:light-dark(#0a2540,#8fd3ff);--soft:light-dark(#fdecee,#3a1a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--acc2);color:light-dark(#fff,#0a2540);padding:22px max(5vw,16px)}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;opacity:.85;max-width:70ch}
+main{max-width:1240px;margin:0 auto;padding:20px max(3vw,12px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input,select,textarea,button{font:inherit;font-size:16px}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:96px;resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.row>div{flex:1 1 160px}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400;min-height:44px}
+.chk input{width:20px;height:20px}
+.hint{color:var(--mut);font-size:14px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+.status{margin-top:12px;font-size:14px;color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.err{color:var(--acc);font-weight:600}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
+.tabs button[aria-selected=true]{border-bottom-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;cursor:pointer;white-space:nowrap;user-select:none}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.t{white-space:pre-wrap;overflow-wrap:anywhere;max-width:60ch}
+tr.reply td.t{padding-left:28px;border-left:3px solid var(--line)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--soft);color:var(--acc);white-space:nowrap}
+mark{background:#ffe066;color:#111;border-radius:2px}
+.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.hrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.hrow .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .tr{height:14px;background:var(--line);border-radius:3px;overflow:hidden}
+.hrow .tr i{display:block;height:100%;background:var(--acc2)}
+.hrow .v{text-align:right;font-variant-numeric:tabular-nums}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.sent{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:8px 0}
+.sent i{display:block}
+.top li{margin-bottom:10px}
+.top small{color:var(--mut)}
+.vids{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.vids span{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;max-width:none}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}.stack td:empty{display:none}tr.reply td.t{padding-left:7em;border:0}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Extrator de comentários do YouTube</h1>
+  <p>Cole o link de um ou mais vídeos, extraia todos os comentários e respostas, filtre, analise e exporte para CSV, JSON ou texto.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="grid">
+      <div>
+        <label for="key">Chave da API do YouTube (Data API v3)</label>
+        <input id="key" type="password" placeholder="AIza..." autocomplete="off">
+        <label class="chk"><input type="checkbox" id="remember" checked> Lembrar a chave neste navegador</label>
+        <details>
+          <summary>Como conseguir uma chave (grátis)</summary>
+          <ol class="hint">
+            <li>Acesse <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> e crie um projeto.</li>
+            <li>Em “APIs e serviços → Biblioteca”, ative a <b>YouTube Data API v3</b>.</li>
+            <li>Em “Credenciais → Criar credenciais → Chave de API”, copie a chave e cole aqui.</li>
+            <li>A cota gratuita é de 10.000 unidades/dia; cada página de 100 comentários custa 1 unidade.</li>
+          </ol>
+        </details>
+      </div>
+      <div>
+        <label for="urls">Vídeos (um link ou ID por linha)</label>
+        <textarea id="urls" placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ&#10;https://youtu.be/...&#10;https://www.youtube.com/shorts/..."></textarea>
+        <div class="row" style="margin-top:10px">
+          <div><label for="order">Ordem</label>
+            <select id="order"><option value="relevance">Mais relevantes</option><option value="time">Mais recentes</option></select></div>
+          <div><label for="max">Máx. comentários por vídeo</label>
+            <input id="max" type="number" min="0" step="100" value="2000"><span class="hint">0 = todos</span></div>
+          <div><label class="chk"><input type="checkbox" id="replies" checked> Incluir respostas</label></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="pri" id="go">Extrair comentários</button>
+      <button id="stop" disabled>Parar</button>
+      <button id="clear">Limpar resultados</button>
+    </div>
+    <div class="status" id="status" aria-live="polite">Pronto.</div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="vids" id="vids"></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="tab-list">Comentários</button>
+    <button role="tab" aria-selected="false" data-tab="tab-ana">Análise</button>
+    <button role="tab" aria-selected="false" data-tab="tab-exp">Exportar</button>
+  </nav>
+
+  <section id="tab-list">
+    <div class="card">
+      <div class="row">
+        <div style="flex:2 1 240px"><label for="q">Buscar no texto ou autor</label><input id="q" type="text" placeholder="palavra, frase ou @autor"></div>
+        <div><label for="fvid">Vídeo</label><select id="fvid"><option value="">Todos</option></select></div>
+        <div><label for="ftype">Tipo</label><select id="ftype"><option value="">Comentários e respostas</option><option value="c">Só comentários</option><option value="r">Só respostas</option></select></div>
+        <div><label for="minl">Mín. curtidas</label><input id="minl" type="number" min="0" value="0"></div>
+        <div><label class="chk"><input type="checkbox" id="fq"> Só perguntas (?)</label></div>
+      </div>
+      <p class="hint" id="count" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card">
+      <table class="stack">
+        <thead><tr><th data-s="author">Autor</th><th data-s="text">Comentário</th><th data-s="likes" class="n">Curtidas</th><th data-s="replyCount" class="n">Respostas</th><th data-s="published" class="n">Data</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+      <div class="empty" id="empty">Nenhum comentário ainda. Informe a chave e os vídeos acima.</div>
+      <div class="pager"><button id="prev">Anterior</button><span id="pg" class="hint"></span><button id="next">Próxima</button>
+        <select id="per" style="width:auto"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></div>
+    </div>
+  </section>
+
+  <section id="tab-ana" hidden>
+    <p class="hint">A análise considera os comentários que passam pelos filtros da aba Comentários.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h2>Comentários por dia</h2><div class="fig"><svg id="chart" role="img" aria-label="Comentários por dia"></svg></div></div>
+    <div class="two">
+      <div class="card"><h2>Palavras mais frequentes</h2><div id="words"></div></div>
+      <div class="card"><h2>Expressões (2 palavras)</h2><div id="bigrams"></div></div>
+    </div>
+    <div class="two">
+      <div class="card"><h2>Autores mais ativos</h2><div id="authors"></div></div>
+      <div class="card"><h2>Tom aproximado</h2>
+        <p class="hint">Estimativa simples por dicionário de palavras (português e inglês). Serve como indicativo, não como medida precisa.</p>
+        <div class="sent" id="sentbar"></div><div id="sentleg" class="hint"></div>
+        <h2 style="margin-top:16px">Horário de publicação</h2><div id="hours"></div>
+      </div>
+    </div>
+    <div class="card"><h2>Comentários mais curtidos</h2><ol class="top" id="toplist"></ol></div>
+  </section>
+
+  <section id="tab-exp" hidden>
+    <div class="card">
+      <h2>Exportar</h2>
+      <p class="hint">Escolha se quer exportar tudo ou apenas o que está filtrado na aba Comentários.</p>
+      <label class="chk"><input type="checkbox" id="onlyf"> Exportar só os comentários filtrados</label>
+      <div class="row" style="margin-top:10px">
+        <button id="ecsv">CSV (Excel / Sheets)</button>
+        <button id="ejson">JSON</button>
+        <button id="etxt">TXT (só os textos)</button>
+        <button id="ecopy">Copiar textos</button>
+      </div>
+      <p class="status" id="estatus"></p>
+      <p class="hint">Colunas: id do vídeo, título, tipo, id do comentário, id do pai, autor, canal do autor, texto, curtidas, nº de respostas, publicado em, editado em, link direto.</p>
+    </div>
+  </section>
+</main>
+<footer style="max-width:1240px;margin:0 auto;padding:0 max(3vw,12px) 40px;font-size:14px;color:var(--mut)">Software livre e de código aberto · Licença MIT · Sua chave e seus dados ficam no seu navegador.</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('pt-BR');
+const API = 'https://www.googleapis.com/youtube/v3/';
+
+let all = [], videos = {}, stopFlag = false, page = 0, sortKey = 'likes', sortDir = -1, filtered = [];
+
+try { const k = localStorage.getItem('ytk'); if (k) $('key').value = k; } catch (e) {}
+
+function vidId(s) {
+  s = s.trim(); if (!s) return null;
+  if (/^[\w-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(s.startsWith('http') ? s : 'https://' + s);
+    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1, 12);
+    if (u.searchParams.get('v')) return u.searchParams.get('v').slice(0, 11);
+    const m = u.pathname.match(/\/(shorts|embed|live|v)\/([\w-]{11})/);
+    if (m) return m[2];
+  } catch (e) {}
+  const m = s.match(/([\w-]{11})/); return m ? m[1] : null;
+}
+
+async function call(path, params) {
+  const u = new URL(API + path);
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') u.searchParams.set(k, v);
+  const r = await fetch(u);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const reason = j.error?.errors?.[0]?.reason || '';
+    const msgs = {commentsDisabled:'Os comentários estão desativados neste vídeo.', quotaExceeded:'Cota diária da API esgotada. Tente amanhã ou use outra chave.', keyInvalid:'Chave da API inválida.', videoNotFound:'Vídeo não encontrado.', forbidden:'Acesso negado pela API.'};
+    const e = new Error(msgs[reason] || j.error?.message || ('Erro HTTP ' + r.status)); e.reason = reason; throw e;
+  }
+  return j;
+}
+
+function mk(c, vid, type, parent, replyCount) {
+  const s = c.snippet;
+  return {videoId: vid, videoTitle: videos[vid]?.title || '', type, id: c.id, parentId: parent || '',
+    author: s.authorDisplayName || '', authorChannel: s.authorChannelUrl || '',
+    text: s.textOriginal ?? s.textDisplay ?? '', likes: s.likeCount || 0, replyCount: replyCount || 0,
+    published: s.publishedAt || '', updated: s.updatedAt || '',
+    link: `https://www.youtube.com/watch?v=${vid}&lc=${c.id}`};
+}
+
+const setStatus = (t, err) => { $('status').innerHTML = err ? `<span class="err">${esc(t)}</span>` : esc(t); };
+
+async function fetchVideo(vid, key, max, order, withReplies, idx, total) {
+  const meta = await call('videos', {part: 'snippet,statistics', id: vid, key});
+  const it = meta.items?.[0];
+  if (!it) throw new Error('Vídeo não encontrado: ' + vid);
+  videos[vid] = {title: it.snippet.title, channel: it.snippet.channelTitle, comments: +it.statistics.commentCount || 0, views: +it.statistics.viewCount || 0, likes: +it.statistics.likeCount || 0};
+  renderVids();
+  let token = '', got = 0;
+  const expected = max > 0 ? Math.min(max, videos[vid].comments || max) : (videos[vid].comments || 1);
+  do {
+    if (stopFlag) return;
+    const j = await call('commentThreads', {part: withReplies ? 'snippet,replies' : 'snippet', videoId: vid, maxResults: 100, order, pageToken: token, textFormat: 'plainText', key});
+    for (const t of j.items || []) {
+      const top = t.snippet.topLevelComment, n = t.snippet.totalReplyCount || 0;
+      all.push(mk(top, vid, 'comentário', '', n)); got++;
+      if (withReplies && n > 0) {
+        let reps = t.replies?.comments || [];
+        if (n > reps.length) {
+          reps = []; let rt = '';
+          do {
+            if (stopFlag) break;
+            const rj = await call('comments', {part: 'snippet', parentId: top.id, maxResults: 100, pageToken: rt, textFormat: 'plainText', key});
+            reps.push(...(rj.items || [])); rt = rj.nextPageToken || '';
+          } while (rt);
+        }
+        reps.sort((a, b) => a.snippet.publishedAt.localeCompare(b.snippet.publishedAt));
+        for (const r of reps) { all.push(mk(r, vid, 'resposta', top.id, 0)); got++; }
+      }
+      if (max > 0 && got >= max) break;
+    }
+    token = j.nextPageToken || '';
+    setStatus(`Vídeo ${idx + 1}/${total} — “${videos[vid].title}”: ${fmt(got)} itens coletados…`);
+    $('prog').style.width = Math.min(100, ((idx + Math.min(1, got / expected)) / total) * 100) + '%';
+    refresh();
+  } while (token && !(max > 0 && got >= max));
+}
+
+$('go').onclick = async () => {
+  const key = $('key').value.trim();
+  const ids = [...new Set($('urls').value.split(/\n|,/).map(vidId).filter(Boolean))];
+  if (!key) return setStatus('Informe sua chave da API.', true);
+  if (!ids.length) return setStatus('Informe pelo menos um link de vídeo válido.', true);
+  try { $('remember').checked ? localStorage.setItem('ytk', key) : localStorage.removeItem('ytk'); } catch (e) {}
+  const max = Math.max(0, parseInt($('max').value) || 0), order = $('order').value, withR = $('replies').checked;
+  stopFlag = false; $('go').disabled = true; $('stop').disabled = false;
+  const errors = [];
+  for (let i = 0; i < ids.length; i++) {
+    if (stopFlag) break;
+    all = all.filter(c => c.videoId !== ids[i]);
+    try { await fetchVideo(ids[i], key, max, order, withR, i, ids.length); }
+    catch (e) { errors.push(`${ids[i]}: ${e.message}`); if (e.reason === 'quotaExceeded' || e.reason === 'keyInvalid') break; }
+  }
+  $('go').disabled = false; $('stop').disabled = true; $('prog').style.width = '100%';
+  const done = `${stopFlag ? 'Interrompido' : 'Concluído'}: ${fmt(all.length)} itens de ${Object.keys(videos).length} vídeo(s).`;
+  setStatus(errors.length ? done + ' Erros — ' + errors.join(' | ') : done, errors.length > 0);
+  refresh();
+};
+$('stop').onclick = () => { stopFlag = true; setStatus('Parando…'); };
+$('clear').onclick = () => { all = []; videos = {}; renderVids(); refresh(); setStatus('Resultados apagados.'); $('prog').style.width = '0'; };
+
+function renderVids() {
+  $('vids').innerHTML = Object.entries(videos).map(([id, v]) => `<span><b>${esc(v.title)}</b> · ${esc(v.channel)} · ${fmt(v.views)} views · ${fmt(v.comments)} comentários</span>`).join('');
+  const cur = $('fvid').value;
+  $('fvid').innerHTML = '<option value="">Todos</option>' + Object.entries(videos).map(([id, v]) => `<option value="${esc(id)}">${esc(v.title.slice(0, 50))}</option>`).join('');
+  $('fvid').value = cur in videos ? cur : '';
+}
+
+function applyFilters() {
+  const q = $('q').value.trim().toLowerCase(), v = $('fvid').value, t = $('ftype').value, ml = +$('minl').value || 0, fq = $('fq').checked;
+  filtered = all.filter(c => (!v || c.videoId === v) && (!t || (t === 'c') === (c.type === 'comentário')) && c.likes >= ml && (!fq || c.text.includes('?')) &&
+    (!q || c.text.toLowerCase().includes(q) || c.author.toLowerCase().includes(q.replace(/^@/, '@'))));
+  if (sortKey) filtered.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * sortDir; });
+}
+
+function hl(text) {
+  const q = $('q').value.trim(); let h = esc(text);
+  if (q && !q.startsWith('@')) { const re = new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); h = h.replace(re, m => `<mark>${m}</mark>`); }
+  return h;
+}
+
+function renderTable() {
+  const per = +$('per').value, pages = Math.max(1, Math.ceil(filtered.length / per));
+  page = Math.min(page, pages - 1);
+  const rows = filtered.slice(page * per, page * per + per);
+  $('tb').innerHTML = rows.map(c => `<tr class="${c.type === 'resposta' ? 'reply' : ''}">
+    <td><a href="${esc(c.authorChannel)}" target="_blank" rel="noopener">${esc(c.author)}</a>${c.type === 'resposta' ? ' <span class="tag">resposta</span>' : ''}</td>
+    <td class="t">${hl(c.text)} <a href="${esc(c.link)}" target="_blank" rel="noopener" class="hint">abrir</a></td>
+    <td class="n">${fmt(c.likes)}</td><td class="n">${c.type === 'comentário' ? fmt(c.replyCount) : ''}</td>
+    <td class="n">${c.published ? new Date(c.published).toLocaleDateString('pt-BR') : ''}</td></tr>`).join('');
+  $('empty').hidden = filtered.length > 0;
+  $('empty').textContent = all.length ? 'Nenhum comentário corresponde aos filtros.' : 'Nenhum comentário ainda. Informe a chave e os vídeos acima.';
+  $('pg').textContent = `Página ${page + 1} de ${pages}`;
+  $('prev').disabled = page === 0; $('next').disabled = page >= pages - 1;
+  $('count').textContent = `${fmt(filtered.length)} de ${fmt(all.length)} itens exibidos`;
+  document.querySelectorAll('th[data-s]').forEach(th => { th.textContent = th.textContent.replace(/ [▲▼]$/, '') + (th.dataset.s === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''); });
+}
+
+const STOP = new Set(('a o e é de da do das dos em no na nos nas um uma uns umas que se para por com sem como mais mas ou ao aos à às eu tu ele ela nós vós eles elas meu minha seu sua isso isto esse essa este esta aquele aquela já não sim muito muita pra pro tá ta vc vcs você vocês me te lhe nos foi ser ter tem tinha está estou são era vai vou também só até quando onde porque pq qual quem lá aqui ai aí então depois antes cada mesmo tudo nada sobre entre num numa q né kkk kkkk kkkkk the and to of in is it that this for you i on with was are be my your have but not so at as we they just all can me like what do from or an if he she his her them their there our by about would one get more how no its it’s i’m dont don’t im out up when who will been has had were also than then some any very really').split(' '));
+const POS = new Set('bom boa ótimo ótima otimo excelente maravilhoso maravilhosa amei amo adoro adorei lindo linda perfeito perfeita incrível incrivel top parabéns parabens obrigado obrigada feliz gostei melhor sensacional show demais legal massa genial brilhante recomendo útil util good great love loved amazing awesome excellent best perfect beautiful thanks thank nice wonderful helpful happy brilliant fantastic cool'.split(' '));
+const NEG = new Set('ruim péssimo péssima pessimo horrível horrivel odeio odiei chato chata lixo pior triste mentira fake errado errada decepção decepcionante vergonha nojo raiva absurdo merda porcaria fraco bad worst hate terrible awful horrible boring wrong sad disappointed disappointing trash stupid useless fake poor'.split(' '));
+const tok = s => s.toLowerCase().normalize('NFC').replace(/https?:\/\/\S+/g, ' ').match(/[\p{L}\p{N}’']+/gu) || [];
+
+function bars(el, pairs) {
+  if (!pairs.length) { el.innerHTML = '<p class="hint">Sem dados.</p>'; return; }
+  const mx = pairs[0][1];
+  el.innerHTML = pairs.map(([k, v]) => `<div class="hrow"><span class="lbl" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><span class="v">${fmt(v)}</span></div>`).join('');
+}
+const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+
+let days = [];
+function drawChart() {
+  const s = $('chart'), W = s.clientWidth, H = s.clientHeight;
+  if (!days.length || !W) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">Sem dados</text>`; return; }
+  const pl = 44, pr = 12, pt = 12, pb = 28, mx = Math.max(...days.map(d => d[1]));
+  const x = i => pl + (days.length === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (days.length - 1)), y = v => pt + (H - pt - pb) * (1 - v / mx);
+  const pts = days.map((d, i) => `${x(i).toFixed(1)},${y(d[1]).toFixed(1)}`).join(' ');
+  const ticks = [0, .5, 1].map(f => Math.round(mx * f));
+  const nl = W < 520 ? 3 : 6, step = Math.max(1, Math.floor(days.length / nl));
+  s.innerHTML = ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="currentColor" opacity=".12"/><text x="${pl - 6}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${fmt(t)}</text>`).join('') +
+    `<polygon points="${pl},${H - pb} ${pts} ${x(days.length - 1)},${H - pb}" fill="#e0242f" opacity=".12"/><polyline points="${pts}" fill="none" stroke="#e0242f" stroke-width="2"/>` +
+    days.map((d, i) => i % step === 0 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${esc(d[0].slice(5).split('-').reverse().join('/'))}</text>` : '').join('');
+}
+const chartRO = new ResizeObserver(drawChart); chartRO.observe($('chart'));
+
+function renderAnalysis() {
+  const F = filtered, cs = F.filter(c => c.type === 'comentário');
+  const authors = new Map(), words = new Map(), bi = new Map(), byDay = new Map(), hours = new Array(24).fill(0);
+  let pos = 0, neg = 0, neu = 0, likes = 0, chars = 0, qs = 0;
+  for (const c of F) {
+    likes += c.likes; chars += c.text.length; if (c.text.includes('?')) qs++;
+    authors.set(c.author, (authors.get(c.author) || 0) + 1);
+    const t = tok(c.text); let p = 0, n = 0;
+    const kept = t.filter(w => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w) && !/^k+$/.test(w));
+    for (const w of kept) words.set(w, (words.get(w) || 0) + 1);
+    for (let i = 0; i < kept.length - 1; i++) { const b = kept[i] + ' ' + kept[i + 1]; bi.set(b, (bi.get(b) || 0) + 1); }
+    for (const w of t) { if (POS.has(w)) p++; if (NEG.has(w)) n++; }
+    p > n ? pos++ : n > p ? neg++ : neu++;
+    if (c.published) { const d = new Date(c.published); const k = d.toLocaleDateString('sv-SE'); byDay.set(k, (byDay.get(k) || 0) + 1); hours[d.getHours()]++; }
+  }
+  const N = F.length || 1;
+  $('kpis').innerHTML = [[fmt(F.length), 'itens analisados'], [fmt(cs.length), 'comentários principais'], [fmt(F.length - cs.length), 'respostas'], [fmt(authors.size), 'autores únicos'], [(likes / N).toFixed(1).replace('.', ','), 'curtidas por item'], [Math.round(chars / N), 'caracteres em média'], [Math.round(qs / N * 100) + '%', 'contêm pergunta']]
+    .map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  bars($('words'), top(words, 20));
+  bars($('bigrams'), top(bi, 15).filter(e => e[1] > 1));
+  bars($('authors'), top(authors, 15));
+  const tot = pos + neg + neu || 1;
+  $('sentbar').innerHTML = `<i style="width:${pos / tot * 100}%;background:#2e9e5b"></i><i style="width:${neu / tot * 100}%;background:var(--line)"></i><i style="width:${neg / tot * 100}%;background:#e0242f"></i>`;
+  $('sentleg').textContent = `Positivo ${Math.round(pos / tot * 100)}% · Neutro ${Math.round(neu / tot * 100)}% · Negativo ${Math.round(neg / tot * 100)}%`;
+  bars($('hours'), hours.map((v, h) => [String(h).padStart(2, '0') + 'h', v]).filter(e => e[1]).sort((a, b) => b[1] - a[1]).slice(0, 8));
+  const ks = [...byDay.keys()].sort(); days = [];
+  if (ks.length) { const d = new Date(ks[0] + 'T12:00'), end = new Date(ks[ks.length - 1] + 'T12:00'); let guard = 0;
+    while (d <= end && guard++ < 4000) { const k = d.toLocaleDateString('sv-SE'); days.push([k, byDay.get(k) || 0]); d.setDate(d.getDate() + 1); } }
+  drawChart();
+  $('toplist').innerHTML = [...F].sort((a, b) => b.likes - a.likes).slice(0, 10).map(c => `<li>${esc(c.text.slice(0, 400))}${c.text.length > 400 ? '…' : ''}<br><small>${esc(c.author)} · ${fmt(c.likes)} curtidas · <a href="${esc(c.link)}" target="_blank" rel="noopener">abrir</a></small></li>`).join('') || '<p class="hint">Sem dados.</p>';
+}
+
+let tmr;
+function refresh() { clearTimeout(tmr); tmr = setTimeout(() => { applyFilters(); renderTable(); if (!$('tab-ana').hidden) renderAnalysis(); }, 120); }
+['q', 'fvid', 'ftype', 'minl', 'fq', 'per'].forEach(id => $(id).addEventListener('input', () => { page = 0; refresh(); }));
+$('prev').onclick = () => { page--; renderTable(); };
+$('next').onclick = () => { page++; renderTable(); };
+document.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => { const k = th.dataset.s; sortDir = sortKey === k ? -sortDir : (k === 'likes' || k === 'replyCount' || k === 'published' ? -1 : 1); sortKey = k; refresh(); });
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => { x.setAttribute('aria-selected', x === b); $(x.dataset.tab).hidden = x !== b; });
+  if (b.dataset.tab === 'tab-ana') renderAnalysis();
+});
+
+const COLS = ['videoId', 'videoTitle', 'type', 'id', 'parentId', 'author', 'authorChannel', 'text', 'likes', 'replyCount', 'published', 'updated', 'link'];
+const src = () => $('onlyf').checked ? filtered : all;
+function download(name, data, mime) {
+  if (!src().length) { $('estatus').textContent = 'Nada para exportar ainda.'; return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: mime})); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $('estatus').textContent = `Arquivo ${name} gerado com ${fmt(src().length)} itens.`;
+}
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+const cell = v => { const s = String(v ?? ''); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+$('ecsv').onclick = () => download(`comentarios-${stamp()}.csv`, '﻿' + [COLS.join(';'), ...src().map(c => COLS.map(k => cell(c[k])).join(';'))].join('\r\n'), 'text/csv;charset=utf-8');
+$('ejson').onclick = () => download(`comentarios-${stamp()}.json`, JSON.stringify({exportadoEm: new Date().toISOString(), videos, comentarios: src()}, null, 2), 'application/json');
+$('etxt').onclick = () => download(`comentarios-${stamp()}.txt`, src().map(c => c.text.replace(/\s+/g, ' ').trim()).join('\n'), 'text/plain;charset=utf-8');
+$('ecopy').onclick = async () => {
+  if (!src().length) { $('estatus').textContent = 'Nada para copiar ainda.'; return; }
+  try { await navigator.clipboard.writeText(src().map(c => c.text).join('\n\n')); $('estatus').textContent = `${fmt(src().length)} textos copiados.`; }
+  catch (e) { $('estatus').textContent = 'O navegador bloqueou a cópia; use a exportação TXT.'; }
+};
+refresh();
+}
+</script>
+</body>
+</html>
