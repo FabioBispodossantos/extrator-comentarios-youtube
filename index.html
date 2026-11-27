@@ -37,6 +37,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .chk input{width:20px;height:20px}
 .hint{color:var(--mut);font-size:14px}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
+details#guide{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+details#guide summary{color:var(--acc)}
+.guide{padding-left:20px;margin:8px 0;font-size:15px}.guide li{margin-bottom:8px}
+code{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .status{margin-top:12px;font-size:14px;color:var(--mut)}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
@@ -89,15 +93,22 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
       <div>
         <label for="key">Chave da API do YouTube (Data API v3)</label>
         <input id="key" type="password" placeholder="AIza..." autocomplete="off">
-        <label class="chk"><input type="checkbox" id="remember" checked> Lembrar a chave neste navegador</label>
-        <details>
-          <summary>Como conseguir uma chave (grátis)</summary>
-          <ol class="hint">
-            <li>Acesse <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> e crie um projeto.</li>
-            <li>Em “APIs e serviços → Biblioteca”, ative a <b>YouTube Data API v3</b>.</li>
-            <li>Em “Credenciais → Criar credenciais → Chave de API”, copie a chave e cole aqui.</li>
-            <li>A cota gratuita é de 10.000 unidades/dia; cada página de 100 comentários custa 1 unidade.</li>
+        <div class="row" style="margin-top:6px">
+          <button id="test" type="button">Testar chave</button>
+          <label class="chk" style="flex:1 1 200px"><input type="checkbox" id="remember" checked> Lembrar a chave neste navegador</label>
+        </div>
+        <div class="hint" id="keystatus" aria-live="polite"></div>
+        <details id="guide">
+          <summary>Não tem chave? Crie a sua em 5 minutos (grátis)</summary>
+          <ol class="guide">
+            <li><b>Entre no Google Cloud</b> com sua conta Google (a mesma do Gmail): <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">abrir o Google Cloud</a>. Aceite os termos se for o primeiro acesso. Não precisa cadastrar cartão.</li>
+            <li><b>Crie um projeto</b>: <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">abrir “Novo projeto”</a>. Dê um nome (ex.: “Extrator YouTube”) e clique em <i>Criar</i>. Espere alguns segundos e confira se ele aparece selecionado no topo da página.</li>
+            <li><b>Ative a API do YouTube</b>: <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">abrir a YouTube Data API v3</a> e clique em <i>Ativar</i>.</li>
+            <li><b>Gere a chave</b>: <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">abrir “Credenciais”</a> → <i>Criar credenciais</i> → <i>Chave de API</i>. Em “Restrições da API”, marque só <i>YouTube Data API v3</i> e clique em <i>Criar</i>.</li>
+            <li><b>Copie e cole aqui</b>: clique em <i>Copiar chave</i> (começa com <code>AIza</code>), cole no campo acima e clique em <b>Testar chave</b>.</li>
           </ol>
+          <p class="hint">A cota grátis é de 10.000 unidades por dia; cada página de 100 comentários custa 1 unidade. Sua chave é como uma senha: não publique nem compartilhe. Ela fica só neste navegador e é enviada apenas ao Google.</p>
+          <p class="hint">Quer ver a ferramenta antes de criar a chave? <button id="demo" type="button">Ver exemplo com dados fictícios</button></p>
         </details>
       </div>
       <div>
@@ -218,7 +229,9 @@ async function call(path, params) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const reason = j.error?.errors?.[0]?.reason || '';
-    const msgs = {commentsDisabled:'Os comentários estão desativados neste vídeo.', quotaExceeded:'Cota diária da API esgotada. Tente amanhã ou use outra chave.', keyInvalid:'Chave da API inválida.', videoNotFound:'Vídeo não encontrado.', forbidden:'Acesso negado pela API.'};
+    const msgs = {commentsDisabled:'Os comentários estão desativados neste vídeo.', quotaExceeded:'Cota diária da API esgotada. Ela volta à meia-noite do horário do Pacífico (por volta de 4h–5h em Brasília) ou use outra chave.', keyInvalid:'Chave inválida. Confira se copiou a chave inteira (começa com AIza) sem espaços.', badRequest:'Chave inválida. Confira se copiou a chave inteira (começa com AIza) sem espaços.', accessNotConfigured:'A YouTube Data API v3 não está ativada no projeto desta chave. Veja o passo 3 do guia “Não tem chave?”.', SERVICE_DISABLED:'A YouTube Data API v3 não está ativada no projeto desta chave. Veja o passo 3 do guia “Não tem chave?”.', API_KEY_SERVICE_BLOCKED:'Esta chave não tem permissão para a YouTube Data API v3. Edite a chave no Google Cloud e inclua essa API nas restrições.', API_KEY_HTTP_REFERRER_BLOCKED:'Esta chave está restrita a outros sites. Edite a chave no Google Cloud e libere este endereço, ou deixe “Restrições do aplicativo” em “Nenhum”.', ipRefererBlocked:'Esta chave está restrita a outros sites. Edite a chave no Google Cloud e libere este endereço.', videoNotFound:'Vídeo não encontrado.', forbidden:'Acesso negado pela API.'};
+    const detail = j.error?.details?.find(d => d.reason)?.reason || '';
+    if (msgs[detail]) { const e = new Error(msgs[detail]); e.reason = detail; throw e; }
     const e = new Error(msgs[reason] || j.error?.message || ('Erro HTTP ' + r.status)); e.reason = reason; throw e;
   }
   return j;
@@ -274,7 +287,7 @@ async function fetchVideo(vid, key, max, order, withReplies, idx, total) {
 $('go').onclick = async () => {
   const key = $('key').value.trim();
   const ids = [...new Set($('urls').value.split(/\n|,/).map(vidId).filter(Boolean))];
-  if (!key) return setStatus('Informe sua chave da API.', true);
+  if (!key) { $('guide').open = true; $('guide').scrollIntoView({behavior: 'smooth', block: 'center'}); return setStatus('Informe sua chave da API. Se ainda não tem uma, siga o guia “Não tem chave?” — leva uns 5 minutos.', true); }
   if (!ids.length) return setStatus('Informe pelo menos um link de vídeo válido.', true);
   try { $('remember').checked ? localStorage.setItem('ytk', key) : localStorage.removeItem('ytk'); } catch (e) {}
   const max = Math.max(0, parseInt($('max').value) || 0), order = $('order').value, withR = $('replies').checked;
@@ -284,7 +297,7 @@ $('go').onclick = async () => {
     if (stopFlag) break;
     all = all.filter(c => c.videoId !== ids[i]);
     try { await fetchVideo(ids[i], key, max, order, withR, i, ids.length); }
-    catch (e) { errors.push(`${ids[i]}: ${e.message}`); if (e.reason === 'quotaExceeded' || e.reason === 'keyInvalid') break; }
+    catch (e) { errors.push(`${ids[i]}: ${e.message}`); if (['quotaExceeded', 'keyInvalid', 'badRequest', 'accessNotConfigured', 'SERVICE_DISABLED', 'API_KEY_SERVICE_BLOCKED', 'API_KEY_HTTP_REFERRER_BLOCKED', 'ipRefererBlocked'].includes(e.reason)) break; }
   }
   $('go').disabled = false; $('stop').disabled = true; $('prog').style.width = '100%';
   const done = `${stopFlag ? 'Interrompido' : 'Concluído'}: ${fmt(all.length)} itens de ${Object.keys(videos).length} vídeo(s).`;
@@ -292,6 +305,31 @@ $('go').onclick = async () => {
   refresh();
 };
 $('stop').onclick = () => { stopFlag = true; setStatus('Parando…'); };
+
+$('test').onclick = async () => {
+  const key = $('key').value.trim(), ks = $('keystatus');
+  if (!key) { ks.innerHTML = '<span class="err">Cole a chave no campo acima.</span>'; $('guide').open = true; return; }
+  if (!/^AIza[\w-]{35}$/.test(key)) ks.innerHTML = '<span class="err">Atenção: chaves do Google costumam ter 39 caracteres e começar com AIza. Testando mesmo assim…</span>';
+  else ks.textContent = 'Testando…';
+  try {
+    await call('videos', {part: 'id', id: 'dQw4w9WgXcQ', key});
+    ks.innerHTML = '<span style="color:#2e9e5b;font-weight:600">✓ Chave funcionando. Pode extrair comentários.</span>';
+    try { $('remember').checked && localStorage.setItem('ytk', key); } catch (e) {}
+  } catch (e) { ks.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+
+$('demo').onclick = () => {
+  const vid = 'EXEMPLO0001', autores = ['@ana.pesquisa', '@joaosilva', '@mari_estuda', '@pedro.r', '@luiza_m', '@carlos_dados', '@bia.costa', '@rafa_t'];
+  const frases = ['Excelente explicação, finalmente entendi o conteúdo!', 'Alguém sabe onde encontro a fonte desses dados?', 'Discordo em parte, acho que faltou contexto.', 'Vídeo muito bom, parabéns pelo trabalho!', 'Isso vale para o Brasil também?', 'Péssima edição, o áudio está ruim.', 'Salvei para mostrar na minha aula, obrigado!', 'Achei confuso o trecho do meio, poderia explicar melhor?', 'Ótimo conteúdo, recomendo para todos.', 'Os números parecem desatualizados.'];
+  videos = {[vid]: {title: 'Vídeo de exemplo (dados fictícios)', channel: 'Demonstração', comments: 60, views: 12000, likes: 800}};
+  all = []; const t0 = Date.now() - 20 * 86400000;
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(t0 + Math.floor(i ** 1.6) * 3600000).toISOString(), reply = i % 4 === 3;
+    all.push({videoId: vid, videoTitle: videos[vid].title, type: reply ? 'resposta' : 'comentário', id: 'ex' + i, parentId: reply ? 'ex' + (i - 1) : '', author: autores[i % autores.length], authorChannel: '', text: frases[(i * 7) % frases.length], likes: (i * 13) % 37, replyCount: reply ? 0 : (i % 4 === 2 ? 1 : 0), published: d, updated: d, link: ''});
+  }
+  renderVids(); refresh(); $('prog').style.width = '100%';
+  setStatus('Exemplo carregado com 60 comentários fictícios. Explore as abas Comentários, Análise e Exportar. Para dados reais, use sua chave.');
+};
 $('clear').onclick = () => { all = []; videos = {}; renderVids(); refresh(); setStatus('Resultados apagados.'); $('prog').style.width = '0'; };
 
 function renderVids() {

@@ -35,14 +35,29 @@ Acesse a versão publicada no GitHub Pages:
 3. Clique em **Extrair comentários**.
 4. Use as abas **Comentários**, **Análise** e **Exportar**.
 
-## Como conseguir uma chave da API (grátis)
+> **Quer só conhecer a ferramenta?** Abra o guia “Não tem chave?” e clique em **Ver exemplo com dados fictícios**. As abas de análise e exportação funcionam sem chave nenhuma.
 
-1. Acesse o [Google Cloud Console](https://console.cloud.google.com/) e crie um projeto.
-2. Em **APIs e serviços → Biblioteca**, ative a **YouTube Data API v3**.
-3. Em **APIs e serviços → Credenciais → Criar credenciais → Chave de API**, gere a chave.
-4. Recomendado: edite a chave e restrinja o uso só à YouTube Data API v3.
+## Como conseguir sua chave da API (grátis, uns 5 minutos)
+
+Cada pessoa usa a **própria chave**, gratuita. É mais seguro e garante que a ferramenta funcione para todos: uma chave compartilhada esgotaria a cota rapidamente. O mesmo guia está dentro da ferramenta, com links diretos.
+
+1. **Entre no Google Cloud** com sua conta Google (a mesma do Gmail): [console.cloud.google.com](https://console.cloud.google.com/). Aceite os termos se for o primeiro acesso. **Não precisa cadastrar cartão.**
+2. **Crie um projeto**: [abrir “Novo projeto”](https://console.cloud.google.com/projectcreate). Dê um nome, por exemplo “Extrator YouTube”, e clique em **Criar**. Confira se o projeto aparece selecionado no topo da página.
+3. **Ative a API do YouTube**: [abrir a YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) e clique em **Ativar**.
+4. **Gere a chave**: [abrir “Credenciais”](https://console.cloud.google.com/apis/credentials) → **Criar credenciais** → **Chave de API**. Em “Restrições da API”, marque só **YouTube Data API v3** e clique em **Criar**.
+5. **Copie e cole na ferramenta**: clique em **Copiar chave** (ela começa com `AIza`), cole no primeiro campo do extrator e clique em **Testar chave**.
 
 A cota gratuita é de 10.000 unidades por dia. Cada página de até 100 comentários custa 1 unidade, então dá para extrair centenas de milhares de comentários por dia sem custo.
+
+### Problemas comuns
+
+| Mensagem | O que fazer |
+| --- | --- |
+| “A YouTube Data API v3 não está ativada” | Faça o passo 3 no **mesmo projeto** em que criou a chave. Depois de ativar, espere 1 ou 2 minutos. |
+| “Chave inválida” | Copie de novo com o botão **Copiar chave**. A chave tem 39 caracteres e começa com `AIza`. |
+| “Esta chave está restrita a outros sites” | Edite a chave no Google Cloud e deixe “Restrições do aplicativo” em **Nenhum**, ou libere o endereço onde você usa a ferramenta. |
+| “Cota diária da API esgotada” | A cota volta à meia-noite do horário do Pacífico (por volta de 4h–5h em Brasília). |
+| “Os comentários estão desativados neste vídeo” | O dono do vídeo desativou os comentários; não há o que extrair. |
 
 ## Privacidade e segurança
 
@@ -77,6 +92,10 @@ Comentários contêm nomes de usuário e opiniões de pessoas reais. Em pesquisa
 - A API não retorna comentários ocultos, em revisão ou removidos, então o total pode ser menor que o contador do YouTube.
 - A análise de tom usa um dicionário simples de palavras em português e inglês. Ela é indicativa, não substitui análise qualitativa.
 - Vídeos com comentários desativados não podem ser extraídos.
+
+## Como citar
+
+Se usar o extrator em uma pesquisa, cite o software. Os dados de citação estão no arquivo [`CITATION.cff`](CITATION.cff), e o botão **Cite this repository**, na lateral do GitHub, gera o formato APA ou BibTeX.
 
 ## Contribuindo
 
