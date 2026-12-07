@@ -95,7 +95,7 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
         <input id="key" type="password" placeholder="AIza..." autocomplete="off">
         <div class="row" style="margin-top:6px">
           <button id="test" type="button">Testar chave</button>
-          <label class="chk" style="flex:1 1 200px"><input type="checkbox" id="remember" checked> Lembrar a chave neste navegador</label>
+          <label class="chk" style="flex:1 1 200px"><input type="checkbox" id="remember"> Lembrar a chave neste navegador</label>
         </div>
         <div class="hint" id="keystatus" aria-live="polite"></div>
         <details id="guide">
@@ -314,7 +314,7 @@ $('test').onclick = async () => {
   try {
     await call('videos', {part: 'id', id: 'dQw4w9WgXcQ', key});
     ks.innerHTML = '<span style="color:#2e9e5b;font-weight:600">✓ Chave funcionando. Pode extrair comentários.</span>';
-    try { $('remember').checked && localStorage.setItem('ytk', key); } catch (e) {}
+    try { $('remember').checked ? localStorage.setItem('ytk', key) : localStorage.removeItem('ytk'); } catch (e) {}
   } catch (e) { ks.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 };
 
